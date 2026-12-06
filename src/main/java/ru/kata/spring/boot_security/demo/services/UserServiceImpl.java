@@ -1,20 +1,31 @@
 package ru.kata.spring.boot_security.demo.services;
 
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import ru.kata.spring.boot_security.demo.models.User;
 import ru.kata.spring.boot_security.demo.repositories.UserRepository;
-
 import java.util.List;
+import java.util.Set;
+import ru.kata.spring.boot_security.demo.models.Role;
 
 @Service
 public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
 
-    public UserServiceImpl(UserRepository userRepository) {
+    private final PasswordEncoder passwordEncoder;
+
+    private final RoleService roleService;
+
+    public UserServiceImpl (UserRepository userRepository,
+                           RoleService roleService,
+                           PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
+        this.roleService = roleService;
+        this.passwordEncoder = passwordEncoder;
     }
+
 
     @Override
     public List<User> getAllUsers() {
@@ -34,8 +45,22 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void updateUser(User user) {
+    public void updateUser(Long id, String name,
+        int age,
+        String username,
+        String rawPassword,
+        List<String> roleNames) {
+        User user = userRepository.findById(id)
+        .orElseThrow(() -> new RuntimeException("User not found"));
+        user.setName(name);
+        user.setAge(age);
+        user.setUsername(username);
+        if (rawPassword != null && !rawPassword.isBlank()) {
+            user.setPassword(passwordEncoder.encode(rawPassword));
+        }
+        user.setRoles(roleService.getRolesByNames(roleNames));
         userRepository.save(user);
+
     }
 
     @Override
@@ -49,4 +74,21 @@ public class UserServiceImpl implements UserService {
         return userRepository.findByUsername(username);
     }
 
+    @Transactional 
+    @Override 
+    public void createUser(
+        String name,
+        int age,
+        String username,
+        String rawPassword,
+        List<String> roleNames){
+        User user = new User();
+        user.setName(name);
+        user.setAge(age);
+        user.setUsername(username);
+        user.setPassword(passwordEncoder.encode(rawPassword)); 
+        Set<Role> roles = roleService.getRolesByNames(roleNames);
+        user.setRoles(roles);
+        saveUser(user);
+    }
 }

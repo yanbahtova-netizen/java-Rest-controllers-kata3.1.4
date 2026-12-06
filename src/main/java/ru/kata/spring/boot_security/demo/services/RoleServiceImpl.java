@@ -5,6 +5,8 @@ import ru.kata.spring.boot_security.demo.models.Role;
 import ru.kata.spring.boot_security.demo.repositories.RoleRepository;
 
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 @Service
 public class RoleServiceImpl implements RoleService {
@@ -23,5 +25,12 @@ public class RoleServiceImpl implements RoleService {
     @Override
     public Role getRoleById(Long id) {
         return roleRepository.findById(id).orElse(null);
+    }
+
+    @Override
+    public Set<Role> getRolesByNames(List<String> roleNames) {
+        return roleRepository.findAll().stream()
+            .filter(role -> roleNames.contains(role.getName()))
+            .collect(Collectors.toSet());
     }
 }

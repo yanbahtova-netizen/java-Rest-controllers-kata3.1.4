@@ -12,9 +12,23 @@ public interface UserService {
 
     void saveUser(User user);
 
-    void updateUser(User user);
+    void updateUser(
+        Long id,
+        String name,
+        int age,
+        String username,
+        String rawPassword,
+        List<String> roleNames);
 
     void deleteUser(Long id);
 
     User getUserByUsername(String username);
+
+    void createUser(
+        String name,
+        int age,
+        String username,
+        String rawPassword,
+        List<String> roleNames);
+
 }

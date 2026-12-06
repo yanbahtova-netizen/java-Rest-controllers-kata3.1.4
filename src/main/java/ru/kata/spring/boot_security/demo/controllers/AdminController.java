@@ -1,6 +1,5 @@
 package ru.kata.spring.boot_security.demo.controllers;
 
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
@@ -9,7 +8,6 @@ import ru.kata.spring.boot_security.demo.models.User;
 import ru.kata.spring.boot_security.demo.services.RoleService;
 import ru.kata.spring.boot_security.demo.services.UserService;
 import java.util.List;
-import java.util.Set;
 import java.util.stream.Collectors;
 
 @Controller
@@ -18,14 +16,11 @@ public class AdminController {
 
     private final UserService userService;
     private final RoleService roleService;
-    private final PasswordEncoder passwordEncoder;
 
     public AdminController(UserService userService,
-                           RoleService roleService,
-                           PasswordEncoder passwordEncoder) {
+                           RoleService roleService) {
         this.userService = userService;
         this.roleService = roleService;
-        this.passwordEncoder = passwordEncoder;
     }
 
     @GetMapping
@@ -46,21 +41,7 @@ public class AdminController {
                           @RequestParam("username") String username,
                           @RequestParam("password") String password,
                           @RequestParam("roleNames") List<String> roleNames) {
-
-        User user = new User();
-        user.setName(name);
-        user.setAge(age);
-        user.setUsername(username);
-        user.setPassword(passwordEncoder.encode(password));
-
-        Set<Role> roles = roleService.getAllRoles().stream()
-                .filter(role -> roleNames.contains(role.getName()))
-                .collect(Collectors.toSet());
-
-        user.setRoles(roles);
-
-        userService.saveUser(user);
-
+        userService.createUser(name, age, username, password, roleNames);
         return "redirect:/admin";
     }
 
@@ -71,15 +52,12 @@ public class AdminController {
         if (user == null) {
             throw new RuntimeException("User not found");
         }
-
         model.addAttribute("user", user);
         model.addAttribute("roles", roleService.getAllRoles());
-
         model.addAttribute("userRoleNames",
                 user.getRoles().stream()
                         .map(Role::getName)
                         .collect(Collectors.toSet()));
-
         return "edit";
     }
 
@@ -91,29 +69,7 @@ public class AdminController {
             @RequestParam("username") String username,
             @RequestParam(value = "password", required = false) String password,
             @RequestParam("roleNames") List<String> roleNames) {
-
-        User user = userService.getUserById(id);
-
-        if (user == null) {
-            throw new RuntimeException("User not found");
-        }
-
-        user.setName(name);
-        user.setAge(age);
-        user.setUsername(username);
-
-        if (password != null && !password.isBlank()) {
-            user.setPassword(passwordEncoder.encode(password));
-        }
-
-        Set<Role> roles = roleService.getAllRoles().stream()
-                .filter(role -> roleNames.contains(role.getName()))
-                .collect(Collectors.toSet());
-
-        user.setRoles(roles);
-
-        userService.saveUser(user);
-
+        userService.updateUser(id, name, age, username, password, roleNames);
         return "redirect:/admin";
     }
 
