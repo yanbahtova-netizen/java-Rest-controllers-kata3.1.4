@@ -8,6 +8,7 @@ import ru.kata.spring.boot_security.demo.models.User;
 import ru.kata.spring.boot_security.demo.repositories.RoleRepository;
 import ru.kata.spring.boot_security.demo.repositories.UserRepository;
 import java.util.HashSet;
+import java.util.Set;
 
 @Component
 public class DataInitializer implements CommandLineRunner {
@@ -33,17 +34,17 @@ public class DataInitializer implements CommandLineRunner {
         createUserIfNotExists(
                 "Admin",
                 30,
-                "admin",
+                "admin@mail.ru",
                 "admin123",
-                adminRole
+                Set.of(adminRole, userRole)
         );
 
         createUserIfNotExists(
                 "User",
                 25,
-                "user",
+                "user@mail.ru",
                 "user123",
-                userRole
+                Set.of(userRole)
         );
     }
 
@@ -62,17 +63,18 @@ public class DataInitializer implements CommandLineRunner {
                                        int age,
                                        String username,
                                        String password,
-                                       Role role) {
-
-        if (userRepository.findByUsername(username) == null) {
-            User user = new User();
-
-            user.setName(name);
+                                       Set<Role> roles) {
+        User user = userRepository.findByUsername(username);
+        if (user == null) {
+            user = new User();
+            user.setFirstName(name);
+            user.setLastName("");
             user.setAge(age);
             user.setUsername(username);
             user.setPassword(passwordEncoder.encode(password));
-            user.setRoles(new HashSet<>(java.util.Set.of(role)));
-
+            user.setRoles(new HashSet<>(roles));
+            userRepository.save(user);
+        } else if (user.getRoles().addAll(roles)) {
             userRepository.save(user);
         }
     }

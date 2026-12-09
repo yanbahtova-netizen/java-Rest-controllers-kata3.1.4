@@ -14,7 +14,8 @@ public interface UserService {
 
     void updateUser(
         Long id,
-        String name,
+        String firstName,
+        String lastName,
         int age,
         String username,
         String rawPassword,
@@ -25,7 +26,8 @@ public interface UserService {
     User getUserByUsername(String username);
 
     void createUser(
-        String name,
+        String firstName,
+        String lastName,
         int age,
         String username,
         String rawPassword,

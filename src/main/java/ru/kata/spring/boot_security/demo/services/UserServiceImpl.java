@@ -45,14 +45,15 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
-    public void updateUser(Long id, String name,
+    public void updateUser(Long id, String firstName, String lastName,
         int age,
         String username,
         String rawPassword,
         List<String> roleNames) {
         User user = userRepository.findById(id)
         .orElseThrow(() -> new RuntimeException("User not found"));
-        user.setName(name);
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
         user.setAge(age);
         user.setUsername(username);
         if (rawPassword != null && !rawPassword.isBlank()) {
@@ -77,13 +78,15 @@ public class UserServiceImpl implements UserService {
     @Transactional 
     @Override 
     public void createUser(
-        String name,
+        String firstName,
+        String lastName,
         int age,
         String username,
         String rawPassword,
         List<String> roleNames){
         User user = new User();
-        user.setName(name);
+        user.setFirstName(firstName);
+        user.setLastName(lastName);
         user.setAge(age);
         user.setUsername(username);
         user.setPassword(passwordEncoder.encode(rawPassword)); 

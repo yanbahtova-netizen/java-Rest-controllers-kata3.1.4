@@ -15,7 +15,12 @@ public class User implements UserDetails {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    private String name;
+    private String firstName;
+
+    private String lastName;
+
+    @Column(name = "name")
+    private String legacyName;
 
     private int age;
 
@@ -37,7 +42,7 @@ public class User implements UserDetails {
 
     public User(Long id, String name, int age) {
         this.id = id;
-        this.name = name;
+        setName(name);
         this.age = age;
     }
 
@@ -45,8 +50,19 @@ public class User implements UserDetails {
         return id;
     }
 
+    public String getFirstName() {
+        return firstName != null ? firstName : legacyName;
+    }
+
+    public String getLastName() {
+        return lastName == null ? "" : lastName;
+    }
+
+    @Transient
     public String getName() {
-        return name;
+        String first = getFirstName() == null ? "" : getFirstName();
+        String last = getLastName();
+        return (first + " " + last).trim();
     }
 
     public int getAge() {
@@ -65,8 +81,19 @@ public class User implements UserDetails {
         this.id = id;
     }
 
+    public void setFirstName(String firstName) {
+        this.firstName = firstName;
+        this.legacyName = firstName;
+    }
+
+    public void setLastName(String lastName) {
+        this.lastName = lastName;
+    }
+
+    @Transient
     public void setName(String name) {
-        this.name = name;
+        setFirstName(name);
+        this.lastName = "";
     }
 
     public void setAge(int age) {
