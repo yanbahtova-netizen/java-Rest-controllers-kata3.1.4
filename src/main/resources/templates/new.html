@@ -8,7 +8,6 @@
         <aside th:replace="~{fragments :: adminSidebar('admin')}"></aside>
         <main class="col-md-10 admin-content px-3 px-md-4 pt-3">
             <h1 class="page-title">Admin panel</h1>
-
             <ul class="nav nav-tabs" role="tablist">
                 <li class="nav-item" role="presentation">
                     <a class="nav-link" th:href="@{/admin}" role="tab">Users table</a>
@@ -17,38 +16,25 @@
                     <a class="nav-link active" th:href="@{/admin/new}" role="tab" aria-selected="true">New User</a>
                 </li>
             </ul>
-
             <section class="card rounded-top-0">
-                <div class="card-header py-3">
-                    <h2 class="panel-title mb-0">Add new user</h2>
-                </div>
+                <div class="card-header py-3"><h2 class="panel-title mb-0">Add new user</h2></div>
                 <div class="card-body py-4">
-                    <form class="user-form text-center" th:action="@{/admin/new}" method="post" autocomplete="off">
+                    <div id="formAlert" class="alert d-none" role="alert"></div>
+                    <form id="newUserForm" class="user-form text-center" autocomplete="off">
                         <label class="form-label" for="firstName">First name</label>
                         <input class="form-control" type="text" id="firstName" name="firstName" required>
-
                         <label class="form-label" for="lastName">Last name</label>
                         <input class="form-control" type="text" id="lastName" name="lastName" required>
-
                         <label class="form-label" for="age">Age</label>
-                        <input class="form-control" type="number" id="age" name="age" required>
-
-                        <label class="form-label" for="newUserEmail">Email</label>
-                        <input class="form-control" type="email" id="newUserEmail" name="newUserEmail"
-                               autocomplete="off" required>
-
-                        <label class="form-label" for="newUserPassword">Password</label>
-                        <input class="form-control" type="password" id="newUserPassword" name="newUserPassword"
-                               autocomplete="new-password" required>
-
+                        <input class="form-control" type="number" id="age" name="age" min="0" required>
+                        <label class="form-label" for="username">Email</label>
+                        <input class="form-control" type="email" id="username" name="username" autocomplete="off" required>
+                        <label class="form-label" for="password">Password</label>
+                        <input class="form-control" type="password" id="password" name="password" autocomplete="new-password" required>
                         <label class="form-label" for="roleNames">Role</label>
-                        <select class="form-select" id="roleNames" name="roleNames" multiple size="2"
-                                autocomplete="off" required>
-                            <option th:each="role : ${roles}" th:value="${role.name}"
-                                    th:text="${role.name}"></option>
-                        </select>
-
-                        <button class="btn btn-success btn-lg mt-1" type="submit">Add new user</button>
+                        <select class="form-select" id="roleNames" name="roleNames" multiple size="2" required></select>
+                        <button class="btn btn-success btn-lg mt-3" type="submit">Add new user</button>
+                        <a class="btn btn-outline-secondary btn-lg mt-3" th:href="@{/admin}">Back to users table</a>
                     </form>
                 </div>
             </section>
@@ -56,10 +42,61 @@
     </div>
 </div>
 <script>
-    window.addEventListener("pageshow", function () {
-        const roleSelect = document.getElementById("roleNames");
-        if (roleSelect) {
-            roleSelect.selectedIndex = -1;
+    const csrfToken = document.querySelector('meta[name="_csrf"]')?.content;
+    const csrfHeader = document.querySelector('meta[name="_csrf_header"]')?.content;
+    const formAlert = document.getElementById('formAlert');
+
+    async function api(url, options = {}) {
+        const headers = new Headers(options.headers || {});
+        headers.set('Accept', 'application/json');
+        if (options.body) headers.set('Content-Type', 'application/json');
+        if (options.method && options.method !== 'GET' && csrfToken && csrfHeader) headers.set(csrfHeader, csrfToken);
+        const response = await fetch(url, {...options, headers});
+        if (!response.ok) {
+            let message = `Request failed (${response.status})`;
+            try { const error = await response.json(); message = error.message || error.error || message; } catch (_) { }
+            throw new Error(message);
+        }
+        return response.status === 204 ? null : response.json();
+    }
+
+    async function loadRoles() {
+        const roles = await api('/api/roles');
+        const select = document.getElementById('roleNames');
+        select.replaceChildren();
+        roles.forEach(role => {
+            const option = document.createElement('option');
+            option.value = role.name;
+            option.textContent = role.name;
+            select.appendChild(option);
+        });
+    }
+
+    loadRoles().catch(error => {
+        formAlert.className = 'alert alert-danger';
+        formAlert.textContent = `Could not load roles: ${error.message}`;
+    });
+
+    document.getElementById('newUserForm').addEventListener('submit', async event => {
+        event.preventDefault();
+        const form = event.currentTarget;
+        const payload = {
+            firstName: form.elements.firstName.value.trim(),
+            lastName: form.elements.lastName.value.trim(),
+            age: Number(form.elements.age.value),
+            username: form.elements.username.value.trim(),
+            password: form.elements.password.value,
+            roleNames: Array.from(form.elements.roleNames.selectedOptions).map(option => option.value)
+        };
+        try {
+            const created = await api('/api/users', {method: 'POST', body: JSON.stringify(payload)});
+            form.reset();
+            Array.from(form.elements.roleNames.options).forEach(option => option.selected = false);
+            formAlert.className = 'alert alert-success';
+            formAlert.textContent = `User ${created.username} was added successfully.`;
+        } catch (error) {
+            formAlert.className = 'alert alert-danger';
+            formAlert.textContent = `Could not add user: ${error.message}`;
         }
     });
 </script>
